@@ -41,6 +41,12 @@ export async function GET() {
     orderBy: { createdAt: 'desc' },
     select: { createdAt: true },
   });
+  const pendingApprovalsCount = await prisma.sendBatch.count({
+    where: { orgId: ctx.orgId, status: 'pending_approval' },
+  });
+  const openAlertsCount = await prisma.taskAlert.count({
+    where: { orgId: ctx.orgId, status: 'open' },
+  });
 
   return NextResponse.json({
     authenticated: true,
@@ -57,6 +63,10 @@ export async function GET() {
       whatsappNumber: ctx.whatsappNumber,
       staleLimitDays: ctx.staleLimitDays,
       lastImportAt: latestImport?.createdAt ?? null,
+    },
+    badges: {
+      pendingApprovalsCount,
+      openAlertsCount,
     },
   });
 }

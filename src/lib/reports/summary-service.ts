@@ -126,6 +126,26 @@ export async function getOwnerDashboardMetrics(
     select: { category: true, costInr: true, status: true },
   });
 
+  const endDayUtc = new Date(`${(range?.to || istToday.isoDate)}T00:00:00.000Z`);
+  const sevenDayStartUtc = new Date(endDayUtc.getTime() - 6 * 86_400_000);
+  const sevenDayPayments = await prisma.payment.findMany({
+    where: {
+      orgId,
+      date: { gte: sevenDayStartUtc, lte: toDate },
+      mode: { not: 'credit_note' },
+    },
+    select: { amount: true, date: true },
+  });
+  const latestPayments = await prisma.payment.findMany({
+    where: { orgId },
+    orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+    take: 6,
+    include: {
+      customer: { select: { id: true, name: true } },
+      invoice: { select: { number: true } },
+    },
+  });
+
   // Outstanding & Ageing Buckets
   let totalOutstanding = 0;
   const bucketMap: Record<AgeingBucketRow['bucket'], { amount: number; customers: Set<string> }> = {
@@ -136,7 +156,14 @@ export async function getOwnerDashboardMetrics(
   };
   const overdueByCustomer = new Map<
     string,
-    { customerId: string; name: string; overdueAmount: number; maxDaysLate: number; salesmanId: string | null }
+    {
+      customerId: string;
+      name: string;
+      overdueAmount: number;
+      maxDaysLate: number;
+      salesmanId: string | null;
+      latestDueDate: Date;
+    }
   >();
   const outstandingByCustomer = new Map<string, number>();
 
@@ -159,9 +186,11 @@ export async function getOwnerDashboardMetrics(
         overdueAmount: 0,
         maxDaysLate: 0,
         salesmanId: inv.customer.salesmanId,
+        latestDueDate: inv.dueDate,
       };
       cur.overdueAmount += bal;
       if (daysLate > cur.maxDaysLate) cur.maxDaysLate = daysLate;
+      if (inv.dueDate > cur.latestDueDate) cur.latestDueDate = inv.dueDate;
       overdueByCustomer.set(inv.customerId, cur);
     }
   }
@@ -252,6 +281,60 @@ export async function getOwnerDashboardMetrics(
     else utilityCost += c;
   }
 
+  // Daily 7-day collection series for the hero emerald chart
+  const dailyMap = new Map<string, number>();
+  for (const p of sevenDayPayments) {
+    const iso = p.date.toISOString().slice(0, 10);
+    dailyMap.set(iso, (dailyMap.get(iso) ?? 0) + Number(p.amount));
+  }
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const dailyCollections = Array.from({ length: 7 }, (_, idx) => {
+    const dt = new Date(sevenDayStartUtc.getTime() + idx * 86_400_000);
+    const isoDate = dt.toISOString().slice(0, 10);
+    const label = `${dt.getUTCDate()} ${monthNames[dt.getUTCMonth()]}`;
+    const amount = Number((dailyMap.get(isoDate) ?? 0).toFixed(2));
+    return { isoDate, label, amount };
+  });
+
+  // Recent Activity (Payments + Overdue highlights)
+  const recentActivity = latestPayments.map((p) => ({
+    id: p.id,
+    customerId: p.customerId,
+    title: p.customer.name,
+    subtitle:
+      p.mode === 'credit_note'
+        ? `Credit Note${p.invoice ? ` · ${p.invoice.number}` : ''}`
+        : `${p.viaLink ? 'Payment Link' : p.mode.toUpperCase()} Received${p.invoice ? ` · ${p.invoice.number}` : ''}`,
+    amount: Number(p.amount),
+    kind: (p.mode === 'credit_note' ? 'credit_note' : 'payment') as 'payment' | 'credit_note',
+    dateIso: p.date.toISOString().slice(0, 10),
+  }));
+
+  // Overdue / Promise party rows for bottom-right table
+  const latestPromiseByCustomer = new Map<string, { status: string; promisedDate: Date }>();
+  for (const p of allPromises) {
+    const existing = latestPromiseByCustomer.get(p.customerId);
+    if (!existing || p.promisedDate > existing.promisedDate) {
+      latestPromiseByCustomer.set(p.customerId, { status: p.status, promisedDate: p.promisedDate });
+    }
+  }
+  const partyLedgerRows = top10Overdue.map((c) => {
+    const promise = latestPromiseByCustomer.get(c.customerId);
+    let status: 'Completed' | 'In progress' | 'Broken' = 'In progress';
+    if (promise?.status === 'kept') status = 'Completed';
+    else if (promise?.status === 'broken' || c.maxDaysLate > 60) status = 'Broken';
+
+    const due = c.latestDueDate;
+    return {
+      customerId: c.customerId,
+      name: c.name,
+      status,
+      daysLate: c.maxDaysLate,
+      dateIso: due.toISOString().slice(0, 10),
+      amount: Number(c.overdueAmount.toFixed(2)),
+    };
+  });
+
   return {
     period: {
       from: fromDate.toISOString().slice(0, 10),
@@ -279,7 +362,12 @@ export async function getOwnerDashboardMetrics(
         }
       : null,
     ageingBuckets,
-    top10Overdue,
+    top10Overdue: top10Overdue.map(({ customerId, name, overdueAmount, maxDaysLate }) => ({
+      customerId,
+      name,
+      overdueAmount,
+      maxDaysLate,
+    })),
     salesmanScorecard,
     messaging: {
       deliveredCount,
@@ -287,6 +375,9 @@ export async function getOwnerDashboardMetrics(
       marketingCostInr: Number(marketingCost.toFixed(2)),
       totalCostInr: Number((utilityCost + marketingCost).toFixed(2)),
     },
+    dailyCollections,
+    recentActivity,
+    partyLedgerRows,
   };
 }
 

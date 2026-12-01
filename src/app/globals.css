@@ -1,30 +1,42 @@
 @import "tailwindcss";
 
 :root {
-  --ledger-paper: #f8f7f4;
+  --canvas-slate: #e4e9ee;
+  --ledger-paper: #f7f8fa;
   --card-surface: #ffffff;
-  --ledger-border: #e2e0d8;
-  --deep-ink: #14211d;
-  --muted-ink: #52605b;
-  --settled-emerald: #0e7c5b;
-  --settled-emerald-soft: #e7f5ef;
+  --ledger-border: #eef0f4;
+  --deep-ink: #111827;
+  --muted-ink: #6b7280;
+  --subtle-ink: #9ca3af;
+  --settled-emerald: #118c7d;
+  --settled-emerald-soft: #e6f7f2;
   --overdue-amber: #c2410c;
-  --overdue-amber-soft: #fff1e8;
-  --broken-crimson: #b91c1c;
+  --overdue-amber-soft: #fef6e0;
+  --broken-crimson: #ef4444;
 }
 
 body {
-  background-color: var(--ledger-paper);
+  background-color: var(--canvas-slate);
   color: var(--deep-ink);
-  font-family: var(--font-inter), var(--font-tamil), system-ui, sans-serif;
+  font-family: var(--font-display), var(--font-inter), var(--font-tamil), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3, .font-display {
-  font-family: var(--font-display), var(--font-tamil), system-ui, sans-serif;
+  font-family: var(--font-display), var(--font-inter), var(--font-tamil), system-ui, sans-serif;
 }
 
 .font-mono-num {
-  font-family: var(--font-mono), monospace;
+  font-family: var(--font-display), var(--font-inter), system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
+}
+
+.bar-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.34),
+    rgba(255, 255, 255, 0.34) 2px,
+    transparent 2px,
+    transparent 6px
+  );
 }

@@ -1,17 +1,17 @@
 import type { Metadata } from 'next';
 import { Inter, JetBrains_Mono, Noto_Sans_Tamil, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
-import { NavBar } from '@/components/NavBar';
+import { AppShell } from '@/components/NavBar';
 
 const displayFont = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  weight: ['600', '700'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-display',
 });
 
 const interFont = Inter({
   subsets: ['latin'],
-  weight: ['400', '500', '600'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-inter',
 });
 
@@ -44,8 +44,7 @@ export default function RootLayout({
       className={`${displayFont.variable} ${interFont.variable} ${monoFont.variable} ${tamilFont.variable}`}
     >
       <body className="min-h-screen antialiased">
-        <NavBar />
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );
