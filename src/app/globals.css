@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+:root {
+  --ledger-paper: #f8f7f4;
+  --card-surface: #ffffff;
+  --ledger-border: #e2e0d8;
+  --deep-ink: #14211d;
+  --muted-ink: #52605b;
+  --settled-emerald: #0e7c5b;
+  --settled-emerald-soft: #e7f5ef;
+  --overdue-amber: #c2410c;
+  --overdue-amber-soft: #fff1e8;
+  --broken-crimson: #b91c1c;
+}
+
+body {
+  background-color: var(--ledger-paper);
+  color: var(--deep-ink);
+  font-family: var(--font-inter), var(--font-tamil), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display), var(--font-tamil), system-ui, sans-serif;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono), monospace;
+  font-variant-numeric: tabular-nums;
+}

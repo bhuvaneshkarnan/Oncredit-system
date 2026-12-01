@@ -1,0 +1,60 @@
+name: Bold Labs IST Collection Schedules
+
+on:
+  schedule:
+    # 08:30 IST (03:00 UTC) -> Owner Daily Summary on WhatsApp
+    - cron: '0 3 * * *'
+    # 09:00 IST on 1st of month (03:30 UTC) -> Owner Monthly ROI Report
+    - cron: '30 3 1 * *'
+    # 09:45 IST (04:15 UTC) -> Dispatch Approved Reminders inside quiet hours
+    - cron: '15 4 * * *'
+    # 18:00 IST (12:30 UTC) -> Evening-before batch build + Approval Nudge
+    - cron: '30 12 * * *'
+    # 19:45 IST (14:15 UTC) -> Evening Promise-to-Pay evaluator
+    - cron: '15 14 * * *'
+  workflow_dispatch:
+    inputs:
+      task:
+        description: 'Reminder job task to run'
+        required: true
+        type: choice
+        options:
+          - build
+          - dispatch
+          - evaluate_promises
+          - daily_summary
+          - monthly_report
+
+jobs:
+  trigger-cron:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Determine task from schedule or manual input
+        id: pick
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "task=${{ inputs.task }}" >> "$GITHUB_OUTPUT"
+          else
+            case "${{ github.event.schedule }}" in
+              "0 3 * * *") echo "task=daily_summary" >> "$GITHUB_OUTPUT" ;;
+              "30 3 1 * *") echo "task=monthly_report" >> "$GITHUB_OUTPUT" ;;
+              "15 4 * * *") echo "task=dispatch" >> "$GITHUB_OUTPUT" ;;
+              "30 12 * * *") echo "task=build" >> "$GITHUB_OUTPUT" ;;
+              "15 14 * * *") echo "task=evaluate_promises" >> "$GITHUB_OUTPUT" ;;
+              *) echo "task=dispatch" >> "$GITHUB_OUTPUT" ;;
+            esac
+          fi
+
+      - name: Call Bold Labs Vercel Cron Endpoint
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "Set APP_URL and CRON_SECRET in GitHub Repository Secrets to enable scheduled runs."
+            exit 0
+          fi
+          curl --fail-with-body -sS -X POST "${APP_URL%/}/api/cron/reminders" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "Content-Type: application/json" \
+            -d "{\"task\":\"${{ steps.pick.outputs.task }}\"}"

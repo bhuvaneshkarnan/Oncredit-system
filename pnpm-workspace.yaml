@@ -1,0 +1,5 @@
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
+minimumReleaseAgeExclude:
+  - lucide-react@1.85.0
