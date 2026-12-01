@@ -294,17 +294,20 @@ export function DashboardClient() {
       if (f) qs.set('from', f);
       if (t) qs.set('to', t);
       const res = await fetch(`/api/dashboard?${qs.toString()}`);
-      if (res.status === 401 || res.status === 403) {
+      if (res.status === 401 || res.status === 403 || !res.ok) {
         setNeedsLogin(true);
+        setPreviewSample(true);
         return;
       }
-      if (res.ok) {
-        const json = (await res.json()) as DashboardPayload;
-        setNeedsLogin(false);
-        setData(json);
-        if (!f) setFrom(json.period.from);
-        if (!t) setTo(json.period.to);
-      }
+      const json = (await res.json()) as DashboardPayload;
+      setNeedsLogin(false);
+      setPreviewSample(false);
+      setData(json);
+      if (!f) setFrom(json.period.from);
+      if (!t) setTo(json.period.to);
+    } catch {
+      setNeedsLogin(true);
+      setPreviewSample(true);
     } finally {
       setLoading(false);
     }
