@@ -13,6 +13,9 @@ export async function GET() {
       embeddedSignupVersion: meta.embeddedSignupVersion,
       metaAppSecretConfigured: Boolean(process.env.META_APP_SECRET),
       metaWebhookVerifyTokenConfigured: Boolean(process.env.META_WEBHOOK_VERIFY_TOKEN),
+      whatsappOtpConfigured: Boolean(
+        process.env.META_OPS_ALERT_PHONE_NUMBER_ID && process.env.META_TECH_PROVIDER_SYSTEM_TOKEN
+      ),
       databaseConfigured: isDatabaseConfigured(),
       betterAuthSecretConfigured: Boolean(process.env.BETTER_AUTH_SECRET),
       secretsEncryptionKeyConfigured: Boolean(process.env.APP_SECRETS_ENCRYPTION_KEY),

@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Loader2, Mail, Phone, Building2 } from 'lucide-react';
+import { ArrowLeft, Building2, Loader2, Mail, Phone } from 'lucide-react';
 import { authClient } from '@/lib/auth-client';
 import { normalizeIndianPhone } from '@/lib/format';
 
@@ -10,7 +11,8 @@ type AuthMode = 'otp' | 'email';
 
 export function LoginClient() {
   const router = useRouter();
-  const [mode, setMode] = useState<AuthMode>('otp');
+  const [mode, setMode] = useState<AuthMode>('email');
+  const [whatsappOtpConfigured, setWhatsappOtpConfigured] = useState<boolean>(true);
   const [isRegister, setIsRegister] = useState(false);
 
   // Email/Password state
@@ -64,6 +66,16 @@ export function LoginClient() {
 
   useEffect(() => {
     void checkSessionState();
+    fetch('/api/health')
+      .then((r) => r.json())
+      .then((h: { readiness?: { whatsappOtpConfigured?: boolean } }) => {
+        const otpReady = Boolean(h.readiness?.whatsappOtpConfigured);
+        setWhatsappOtpConfigured(otpReady);
+        if (otpReady) {
+          setMode('otp');
+        }
+      })
+      .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -71,6 +83,12 @@ export function LoginClient() {
     e.preventDefault();
     setError(null);
     setInfo(null);
+    if (!whatsappOtpConfigured) {
+      setError(
+        'WhatsApp OTP sender is not configured yet (add META_OPS_ALERT_PHONE_NUMBER_ID & META_TECH_PROVIDER_SYSTEM_TOKEN in Vercel). Please use Email & Password.'
+      );
+      return;
+    }
     const normalized = normalizeIndianPhone(phoneInput);
     if (!normalized) {
       setError('Enter a valid 10-digit Indian mobile number.');
@@ -82,10 +100,14 @@ export function LoginClient() {
       const e164 = `+${normalized}`;
       const { error: otpErr } = await authClient.phoneNumber.sendOtp({ phoneNumber: e164 });
       if (otpErr) {
-        setError(otpErr.message ?? 'Could not send OTP');
+        setError(
+          otpErr.message && otpErr.message !== 'Failed to send OTP'
+            ? otpErr.message
+            : 'Could not send WhatsApp OTP. Verify META_OPS_ALERT_PHONE_NUMBER_ID, META_TECH_PROVIDER_SYSTEM_TOKEN, and template boldlabs_staff_login_otp — or use Email & Password.'
+        );
       } else {
         setOtpSent(true);
-        setInfo(`6-digit OTP sent to ${e164} via WhatsApp (check server logs in local dev).`);
+        setInfo(`6-digit OTP sent to ${e164} via WhatsApp.`);
       }
     } finally {
       setLoading(false);
@@ -231,40 +253,66 @@ export function LoginClient() {
   }
 
   return (
-    <div className="mx-auto max-w-md rounded-xl border border-[var(--ledger-border)] bg-[var(--card-surface)] p-6">
-      <h1 className="text-lg font-bold text-[var(--deep-ink)]">Sign In to Bold Labs OnCredit</h1>
-      <p className="mt-1 text-xs text-[var(--muted-ink)]">
+    <div className="mx-auto max-w-md rounded-[20px] border border-[#eef0f4] bg-white p-7 shadow-[0_20px_50px_rgba(15,23,42,0.06)]">
+      <Link
+        href="/dashboard"
+        className="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-[#6b7280] hover:text-[#111827]"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        Back to Dashboard
+      </Link>
+      <h1 className="text-lg font-bold text-[#111827]">Sign In to Bold Labs OnCredit</h1>
+      <p className="mt-1 text-xs text-[#6b7280]">
         Owners, Accountants, and Salesmen access role-scoped customer &amp; collection screens.
       </p>
 
-      <div className="mt-4 grid grid-cols-2 gap-1 rounded-lg bg-[var(--ledger-paper)] p-1">
-        <button
-          type="button"
-          onClick={() => {
-            setMode('otp');
-            setError(null);
-          }}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-semibold ${
-            mode === 'otp' ? 'bg-[var(--card-surface)] text-[var(--deep-ink)] shadow-sm' : 'text-[var(--muted-ink)]'
-          }`}
-        >
-          <Phone className="h-3.5 w-3.5" />
-          WhatsApp OTP
-        </button>
+      <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-[#f7f8fa] p-1">
         <button
           type="button"
           onClick={() => {
             setMode('email');
             setError(null);
           }}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-semibold ${
-            mode === 'email' ? 'bg-[var(--card-surface)] text-[var(--deep-ink)] shadow-sm' : 'text-[var(--muted-ink)]'
+          className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors ${
+            mode === 'email' ? 'bg-white text-[#111827] shadow-xs' : 'text-[#6b7280]'
           }`}
         >
           <Mail className="h-3.5 w-3.5" />
           Email &amp; Password
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            setMode('otp');
+            setError(null);
+          }}
+          className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors ${
+            mode === 'otp' ? 'bg-white text-[#111827] shadow-xs' : 'text-[#6b7280]'
+          }`}
+        >
+          <Phone className="h-3.5 w-3.5" />
+          WhatsApp OTP
+        </button>
       </div>
+
+      {mode === 'otp' && !whatsappOtpConfigured ? (
+        <div className="mt-3 rounded-xl border border-[#fde68a] bg-[#fef9c3]/50 p-3 text-[11.5px] text-[#854d0e]">
+          WhatsApp OTP requires configuring{' '}
+          <code className="font-semibold">META_OPS_ALERT_PHONE_NUMBER_ID</code> and{' '}
+          <code className="font-semibold">META_TECH_PROVIDER_SYSTEM_TOKEN</code> in Vercel.{' '}
+          <button
+            type="button"
+            onClick={() => {
+              setMode('email');
+              setError(null);
+            }}
+            className="font-semibold text-[#118c7d] underline"
+          >
+            Use Email &amp; Password instead
+          </button>
+          .
+        </div>
+      ) : null}
 
       {error && (
         <div className="mt-3 rounded-lg bg-red-50 p-2.5 text-xs text-[var(--broken-crimson)]">{error}</div>
