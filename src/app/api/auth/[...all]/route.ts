@@ -10,8 +10,14 @@ export async function GET(req: NextRequest) {
       { status: 503 }
     );
   }
-  const handler = toNextJsHandler(getAuth());
-  return handler.GET(req);
+  try {
+    const handler = toNextJsHandler(getAuth());
+    return await handler.GET(req);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Authentication handler failed';
+    console.error('[BetterAuth][GET]', message);
+    return NextResponse.json({ message }, { status: 500 });
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -21,6 +27,12 @@ export async function POST(req: NextRequest) {
       { status: 503 }
     );
   }
-  const handler = toNextJsHandler(getAuth());
-  return handler.POST(req);
+  try {
+    const handler = toNextJsHandler(getAuth());
+    return await handler.POST(req);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Authentication handler failed';
+    console.error('[BetterAuth][POST]', message);
+    return NextResponse.json({ message }, { status: 500 });
+  }
 }
