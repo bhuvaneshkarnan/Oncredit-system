@@ -40,10 +40,11 @@ export function LoginClient() {
     const data = (await res.json()) as {
       authenticated?: boolean;
       needsOrgSetup?: boolean;
+      staff?: { role?: string };
       user?: { phoneNumber?: string | null };
     };
     if (data.authenticated && !data.needsOrgSetup) {
-      router.push('/customers');
+      router.push(data.staff?.role === 'salesman' ? '/' : '/dashboard');
       router.refresh();
       return;
     }
@@ -55,7 +56,8 @@ export function LoginClient() {
         body: JSON.stringify({}),
       });
       if (linkRes.ok) {
-        router.push('/customers');
+        const linked = (await linkRes.json().catch(() => ({}))) as { role?: string };
+        router.push(linked.role === 'salesman' ? '/' : '/dashboard');
         router.refresh();
         return;
       }

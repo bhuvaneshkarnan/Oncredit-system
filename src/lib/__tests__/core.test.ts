@@ -10,6 +10,7 @@ import { computePaidWithin7Days } from '@/lib/reports/summary-service';
 import { customerScopeWhere, type TenantStaffContext } from '@/lib/tenant-context';
 import {
   formatINR,
+  formatINRCompact,
   getIndianFiscalYear,
   isWithinSendWindowIST,
   normalizeIndianPhone,
@@ -25,9 +26,11 @@ import {
 import crypto from 'node:crypto';
 
 describe('Format, IST Quiet Hours & Phone Normalization', () => {
-  it('formats Indian rupee amounts in lakh/crore grouping', () => {
+  it('formats Indian rupee amounts in lakh/crore grouping and compact tiles', () => {
     expect(formatINR(125000)).toBe('₹1,25,000');
     expect(formatINR(1840000)).toBe('₹18,40,000');
+    expect(formatINRCompact(480000)).toBe('₹4.8L');
+    expect(formatINRCompact(45000)).toBe('₹45,000');
   });
 
   it('normalizes valid Indian mobile numbers to 91XXXXXXXXXX and rejects invalid', () => {

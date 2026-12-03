@@ -15,6 +15,24 @@ export function formatINR(amount: number, includeSymbol = true): string {
 }
 
 /**
+ * Formats large rupee amounts cleanly for summary tiles (e.g. 480000 -> "₹4.8L", 12500000 -> "₹1.25Cr").
+ */
+export function formatINRCompact(amount: number): string {
+  const safe = Number.isFinite(amount) ? amount : 0;
+  const abs = Math.abs(safe);
+  const sign = safe < 0 ? '-' : '';
+  if (abs >= 1_00_00_000) {
+    const val = Number((abs / 1_00_00_000).toFixed(2)).toString();
+    return `${sign}₹${val}Cr`;
+  }
+  if (abs >= 1_00_000) {
+    const val = Number((abs / 1_00_000).toFixed(1)).toString();
+    return `${sign}₹${val}L`;
+  }
+  return formatINR(safe);
+}
+
+/**
  * Normalizes an Indian phone number into WhatsApp Graph API canonical format: "91XXXXXXXXXX".
  * Returns null if invalid or non-mobile/unparseable.
  */

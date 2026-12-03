@@ -115,7 +115,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const alertsCount = me?.badges?.openAlertsCount ?? 0;
 
   const mainMenu = [
-    { href: '/dashboard', label: 'Home', icon: Home },
+    { href: '/', label: 'Overview', icon: Home },
+    { href: '/dashboard', label: 'Dashboard', icon: PieChart },
     {
       href: '/approvals',
       label: 'Messages',
@@ -129,14 +130,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       icon: CreditCard,
       badge: alertsCount > 0 ? alertsCount : null,
     },
-    { href: '/consent', label: 'Consent QR', icon: PieChart },
   ];
 
   const subMenu = [
     { href: '/imports', label: 'ERP Imports' },
+    { href: '/consent', label: 'Consent QR' },
     { href: '/onboarding/whatsapp', label: 'WhatsApp' },
     { href: '/templates', label: 'Templates' },
-    { href: '/', label: 'Readiness' },
   ];
 
   const isLinkActive = (href: string) =>
@@ -180,7 +180,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   }`}
                 >
                   <span className="flex items-center gap-3">
-                    {item.href === '/dashboard' && active ? (
+                    {item.icon === Home && active ? (
                       <Home className="h-[17px] w-[17px] fill-[#111827] text-[#111827]" strokeWidth={1.75} />
                     ) : (
                       <Icon
