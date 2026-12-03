@@ -93,7 +93,11 @@ export async function getOwnerDashboardMetrics(
   });
   const openInvoices = await prisma.invoice.findMany({
     where: { orgId, status: { in: ['open', 'partly_paid', 'disputed'] } },
-    include: { customer: { select: { id: true, name: true, salesmanId: true } } },
+    include: {
+      customer: {
+        select: { id: true, name: true, salesmanId: true, phone: true, normalizedPhone: true },
+      },
+    },
   });
   const periodPayments = await prisma.payment.findMany({
     where: { orgId, date: { gte: fromDate, lte: toDate } },
@@ -159,6 +163,8 @@ export async function getOwnerDashboardMetrics(
     {
       customerId: string;
       name: string;
+      phone: string | null;
+      normalizedPhone: string | null;
       overdueAmount: number;
       maxDaysLate: number;
       salesmanId: string | null;
@@ -183,6 +189,8 @@ export async function getOwnerDashboardMetrics(
       const cur = overdueByCustomer.get(inv.customerId) ?? {
         customerId: inv.customerId,
         name: inv.customer.name,
+        phone: inv.customer.phone,
+        normalizedPhone: inv.customer.normalizedPhone,
         overdueAmount: 0,
         maxDaysLate: 0,
         salesmanId: inv.customer.salesmanId,
@@ -328,6 +336,7 @@ export async function getOwnerDashboardMetrics(
     return {
       customerId: c.customerId,
       name: c.name,
+      phone: c.normalizedPhone ? `+${c.normalizedPhone}` : c.phone,
       status,
       daysLate: c.maxDaysLate,
       dateIso: due.toISOString().slice(0, 10),

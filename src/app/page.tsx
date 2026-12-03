@@ -1,5 +1,5 @@
-import { ChaseTodayClient } from '@/components/ChaseTodayClient';
+import { DashboardClient } from '@/components/DashboardClient';
 
 export default function HomePage() {
-  return <ChaseTodayClient mode="overview" />;
+  return <DashboardClient />;
 }

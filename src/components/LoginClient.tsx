@@ -44,7 +44,7 @@ export function LoginClient() {
       user?: { phoneNumber?: string | null };
     };
     if (data.authenticated && !data.needsOrgSetup) {
-      router.push(data.staff?.role === 'salesman' ? '/' : '/dashboard');
+      router.push('/');
       router.refresh();
       return;
     }
@@ -56,8 +56,7 @@ export function LoginClient() {
         body: JSON.stringify({}),
       });
       if (linkRes.ok) {
-        const linked = (await linkRes.json().catch(() => ({}))) as { role?: string };
-        router.push(linked.role === 'salesman' ? '/' : '/dashboard');
+        router.push('/');
         router.refresh();
         return;
       }
@@ -257,11 +256,11 @@ export function LoginClient() {
   return (
     <div className="mx-auto max-w-md rounded-[20px] border border-[#eef0f4] bg-white p-7 shadow-[0_20px_50px_rgba(15,23,42,0.06)]">
       <Link
-        href="/dashboard"
+        href="/"
         className="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-[#6b7280] hover:text-[#111827]"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
-        Back to Dashboard
+        Back to Overview
       </Link>
       <h1 className="text-lg font-bold text-[#111827]">Sign In to Bold Labs OnCredit</h1>
       <p className="mt-1 text-xs text-[#6b7280]">

@@ -18,9 +18,11 @@ import {
   Loader2,
   MessageSquare,
   MoreHorizontal,
+  Phone,
   ShoppingBag,
   Smartphone,
 } from 'lucide-react';
+import { ChaseTodayClient } from '@/components/ChaseTodayClient';
 import { formatINR } from '@/lib/format';
 
 interface DashboardPayload {
@@ -78,6 +80,7 @@ interface DashboardPayload {
   partyLedgerRows?: Array<{
     customerId: string;
     name: string;
+    phone?: string | null;
     status: 'Completed' | 'In progress' | 'Broken';
     daysLate: number;
     dateIso: string;
@@ -210,6 +213,7 @@ const SAMPLE_PREVIEW: DashboardPayload = {
     {
       customerId: 'sample-1',
       name: 'Sri Murugan Agencies',
+      phone: '+919876543210',
       status: 'In progress',
       daysLate: 18,
       dateIso: '2026-12-01',
@@ -218,6 +222,7 @@ const SAMPLE_PREVIEW: DashboardPayload = {
     {
       customerId: 'sample-2',
       name: 'Kaveri Hardware Mart',
+      phone: '+919842111222',
       status: 'Completed',
       daysLate: 9,
       dateIso: '2026-11-29',
@@ -226,6 +231,7 @@ const SAMPLE_PREVIEW: DashboardPayload = {
     {
       customerId: 'sample-3',
       name: 'Meenakshi Traders',
+      phone: '+919789000111',
       status: 'Completed',
       daysLate: 4,
       dateIso: '2026-11-27',
@@ -280,11 +286,12 @@ export function DashboardClient() {
   const [to, setTo] = useState('');
   const [loading, setLoading] = useState(true);
   const [needsLogin, setNeedsLogin] = useState(false);
+  const [salesmanView, setSalesmanView] = useState(false);
   const [previewSample, setPreviewSample] = useState(false);
 
   const [chartMode, setChartMode] = useState<'7d' | 'ageing'>('7d');
   const [activeBarIdx, setActiveBarIdx] = useState<number>(3);
-  const [tableTab, setTableTab] = useState<'newest' | 'oldest' | 'team'>('newest');
+  const [tableTab, setTableTab] = useState<'newest' | 'oldest' | 'chase' | 'team'>('newest');
   const [showDateFilter, setShowDateFilter] = useState(false);
 
   const load = async (f?: string, t?: string) => {
@@ -294,12 +301,17 @@ export function DashboardClient() {
       if (f) qs.set('from', f);
       if (t) qs.set('to', t);
       const res = await fetch(`/api/dashboard?${qs.toString()}`);
-      if (res.status === 401 || res.status === 403 || !res.ok) {
+      if (res.status === 403) {
+        setSalesmanView(true);
+        return;
+      }
+      if (res.status === 401 || !res.ok) {
         setNeedsLogin(true);
         setPreviewSample(true);
         return;
       }
       const json = (await res.json()) as DashboardPayload;
+      setSalesmanView(false);
       setNeedsLogin(false);
       setPreviewSample(false);
       setData(json);
@@ -349,6 +361,10 @@ export function DashboardClient() {
     }
     return rows.sort((a, b) => b.dateIso.localeCompare(a.dateIso));
   }, [viewData, tableTab]);
+
+  if (salesmanView) {
+    return <ChaseTodayClient mode="overview" />;
+  }
 
   if (loading) {
     return (
@@ -835,15 +851,19 @@ export function DashboardClient() {
             </div>
           </div>
 
-          {/* Bottom Right Card: Transactions / Overdue & Salesman Table */}
+          {/* Bottom Right Card: Transactions / Chase / Salesman Table */}
           <div className="flex flex-1 flex-col rounded-[14px] border border-[#eef0f4] bg-white p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-[15.5px] font-semibold tracking-[-0.01em] text-[#111827]">
-                {tableTab === 'team' ? 'Salesman Scorecard' : 'Transactions'}
+                {tableTab === 'team'
+                  ? 'Salesman Scorecard'
+                  : tableTab === 'chase'
+                    ? 'Customers to follow up'
+                    : 'Transactions'}
               </h2>
 
               <div className="flex items-center gap-1.5">
-                {(['newest', 'oldest', 'team'] as const).map((tab) => (
+                {(['newest', 'oldest', 'chase', 'team'] as const).map((tab) => (
                   <button
                     key={tab}
                     type="button"
@@ -860,7 +880,50 @@ export function DashboardClient() {
               </div>
             </div>
 
-            {tableTab === 'team' ? (
+            {tableTab === 'chase' ? (
+              <div className="mt-3 space-y-2">
+                {sortedPartyRows.length === 0 ? (
+                  <p className="py-6 text-center text-xs text-[#9ca3af]">No overdue customers to chase.</p>
+                ) : (
+                  sortedPartyRows.slice(0, 3).map((row) => (
+                    <div
+                      key={row.customerId}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#eef0f4] px-3.5 py-2.5"
+                    >
+                      <div>
+                        <Link
+                          href={previewSample ? '/login' : `/customers/${row.customerId}`}
+                          className="text-[13px] font-semibold text-[#111827] hover:text-[#118c7d]"
+                        >
+                          {row.name}
+                        </Link>
+                        <div className="text-[11px] text-[#6b7280]">{row.daysLate} days overdue</div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono-num text-[13px] font-bold text-[#111827]">
+                          {formatINR(row.amount)}
+                        </span>
+                        {row.phone ? (
+                          <a
+                            href={previewSample ? '/login' : `tel:${row.phone}`}
+                            className="inline-flex items-center gap-1 rounded-full bg-[#e6f7f2] px-2.5 py-1 text-[11px] font-semibold text-[#0e7c5b]"
+                          >
+                            <Phone className="h-3 w-3" />
+                            Call
+                          </a>
+                        ) : null}
+                        <Link
+                          href="/chase-today"
+                          className="rounded-full bg-[#eef0fb] px-2.5 py-1 text-[11px] font-semibold text-[#3730a3]"
+                        >
+                          Promise
+                        </Link>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            ) : tableTab === 'team' ? (
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full text-left">
                   <thead>

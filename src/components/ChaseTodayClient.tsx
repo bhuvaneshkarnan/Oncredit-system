@@ -373,10 +373,10 @@ export function ChaseTodayClient({ mode = 'full' }: { mode?: 'overview' | 'full'
           ) : null}
 
           <Link
-            href="/dashboard"
+            href="/"
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#e5e7eb] bg-white px-3.5 py-2 text-[12.5px] font-medium text-[#4b5563] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:bg-[#f9fafb]"
           >
-            <span>Financial Dashboard</span>
+            <span>Overview</span>
             <ArrowUpRight className="h-3.5 w-3.5 text-[#6b7280]" />
           </Link>
         </div>

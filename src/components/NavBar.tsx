@@ -116,7 +116,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const mainMenu = [
     { href: '/', label: 'Overview', icon: Home },
-    { href: '/dashboard', label: 'Dashboard', icon: PieChart },
     {
       href: '/approvals',
       label: 'Messages',
@@ -130,25 +129,25 @@ export function AppShell({ children }: { children: ReactNode }) {
       icon: CreditCard,
       badge: alertsCount > 0 ? alertsCount : null,
     },
+    { href: '/consent', label: 'Consent QR', icon: PieChart },
   ];
 
   const subMenu = [
     { href: '/imports', label: 'ERP Imports' },
-    { href: '/consent', label: 'Consent QR' },
     { href: '/onboarding/whatsapp', label: 'WhatsApp' },
     { href: '/templates', label: 'Templates' },
   ];
 
   const isLinkActive = (href: string) =>
     href === '/'
-      ? pathname === '/'
+      ? pathname === '/' || pathname === '/dashboard'
       : pathname === href || pathname.startsWith(`${href}/`);
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between bg-white px-5 py-6">
       <div>
         {/* Brand */}
-        <Link href="/dashboard" className="flex items-center gap-3 px-2">
+        <Link href="/" className="flex items-center gap-3 px-2">
           <BrandEmblem />
           <div className="flex flex-col">
             <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#111827] leading-tight">
@@ -332,7 +331,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 <Menu className="h-4 w-4" />
               </button>
-              <Link href="/dashboard" className="flex items-center gap-2">
+              <Link href="/" className="flex items-center gap-2">
                 <BrandEmblem />
                 <span className="text-xs font-bold tracking-wide text-[#111827]">ONCREDIT</span>
               </Link>
